@@ -184,3 +184,24 @@ verification policy includes both peer-CA and hostname verification; the
 client must set the hostname before the handshake and must not disable either
 check. See the libnx SSL API reference:
 https://switchbrew.github.io/libnx/ssl_8h_source.html
+
+
+## HTTP Upgrade handshake implementation (2026-12-24)
+
+The branch now includes `src/nfsu2_ws_handshake.c/.h`:
+
+- Builds the RFC 6455 GET Upgrade request for `/lan`, with caller-supplied
+  16-byte nonce (the platform must fill it from a cryptographically secure RNG).
+- Computes `Sec-WebSocket-Accept` using an internal SHA-1 + Base64 implementation.
+- Validates HTTP/1.1 status 101, `Upgrade: websocket`,
+  `Connection: upgrade` (including comma-separated tokens), and the exact
+  accept digest. It rejects truncated headers, malformed lines, duplicate
+  accept headers and non-101 responses.
+- The module is platform-neutral and is compiled into the Switch target.
+- `tests/test_nfsu2_ws_handshake.c` checks request construction, invalid
+  host/capacity, and the RFC 6455 published handshake vector.
+
+Security note: the nonce is not generated inside this portable module. The
+Switch transport must use libnx's secure random source; do not use a fixed or
+predictable nonce. This handshake validation is not TLS certificate
+verification; libnx SSL peer-CA and hostname checks remain mandatory.
