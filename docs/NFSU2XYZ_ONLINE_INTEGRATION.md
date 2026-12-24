@@ -116,8 +116,11 @@ from the Switch's ordinary Internet interface.
 
 ## Implementation order revised
 
-1. Implement and unit-test the 16-byte virtual-LAN UDP frame encoder/decoder
-   (including network byte order and port fields) independently of the game.
+1. **Done:** add the platform-neutral 16-byte virtual-LAN UDP frame encoder /
+   decoder in `src/nfsu2_lan_frame.c` and its public header. It checks frame
+   kind, reserved bytes, size limits and network byte order. A standalone test
+   is in `tests/test_nfsu2_lan_frame.c`; it passed with GCC using
+   `gcc -std=c11 -Wall -Wextra -Werror -Isrc src/nfsu2_lan_frame.c tests/test_nfsu2_lan_frame.c -o /tmp/test_nfsu2_lan_frame && /tmp/test_nfsu2_lan_frame`.
 2. Implement the WebSocket `/lan` client and validate the hello -> welcome ->
    binary UDP -> receive path against the public service. Do not implement
    optional compact/delta bundles initially; use ordinary kind-1 frames first.
@@ -142,3 +145,16 @@ WebSocket framing. The public page's same-origin endpoint is
 work around certificate errors by disabling verification. The native client
 can initially send a neutral player name and omit optional `id`/`claim`
 fields; account-claim integration can be added separately.
+
+
+## Work committed after the audit
+
+- `src/nfsu2_lan_frame.h` / `.c`: portable UDP frame codec for the server's
+  kind-1 16-byte virtual-LAN frame.
+- `tests/test_nfsu2_lan_frame.c`: round-trip, endian, malformed-frame and
+  output-capacity checks.
+- `CMakeLists.txt`: includes the codec in the application build.
+
+The isolated codec test passed locally with GCC (`-std=c11 -Wall -Wextra
+-Werror`). This does **not** yet test the Switch build, TLS, WebSocket, the
+server handshake, N2FR session, or in-game multiplayer.
