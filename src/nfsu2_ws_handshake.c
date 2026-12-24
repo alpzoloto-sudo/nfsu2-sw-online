@@ -29,7 +29,7 @@ int nfsu2_ws_handshake_build(char*out,size_t cap,const char*host,const char*path
 int nfsu2_ws_handshake_validate(const char*r,size_t len,const uint8_t nonce[16]){
  static const char status[]="HTTP/1.1 101 ";char key[25],accept[29];uint8_t digest[20];sha1_ctx c;size_t pos=0;int upgrade=0,connection=0,got_accept=0;
  if(!r||!nonce||len<sizeof(status)-1||memcmp(r,status,sizeof(status)-1)!=0)return -1;
- while(pos+1<len&&!(r[pos]=='\\r'&&r[pos+1]=='\\n'))pos++;
+ while(pos+1<len&&!(r[pos]=='\r'&&r[pos+1]=='\n'))pos++;
  if(pos+1>=len)return -1;
  pos+=2;
  b64(nonce,16,key);key[24]='\0';sha1_init(&c);sha1_update(&c,(const uint8_t*)key,24);sha1_update(&c,(const uint8_t*)WS_GUID,sizeof(WS_GUID)-1);sha1_final(&c,digest);b64(digest,20,accept);accept[28]='\0';
