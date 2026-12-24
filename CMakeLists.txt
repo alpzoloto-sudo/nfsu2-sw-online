@@ -48,6 +48,7 @@ set(GAME_SOURCES
     src/movie_crop.c
     src/nfsu2_lan_frame.c
     src/nfsu2_ws_frame.c
+    src/nfsu2_ws_handshake.c
     src/nic.c
 )
 
