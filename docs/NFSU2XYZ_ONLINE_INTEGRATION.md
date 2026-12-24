@@ -158,3 +158,29 @@ fields; account-claim integration can be added separately.
 The isolated codec test passed locally with GCC (`-std=c11 -Wall -Wextra
 -Werror`). This does **not** yet test the Switch build, TLS, WebSocket, the
 server handshake, N2FR session, or in-game multiplayer.
+
+
+## WebSocket frame codec committed (2026-12-24)
+
+- `src/nfsu2_ws_frame.h` / `.c` implement standalone RFC 6455 frame
+  encoding and decoding: text/binary/continuation/control opcodes, client
+  masking, 7/16-bit lengths, network byte order, RSV/opcode validation,
+  control-frame constraints, and bounded payload sizes.
+- `tests/test_nfsu2_ws_frame.c` covers masked round-trips at 0, 5, 125, 126,
+  1024 and 65535 bytes; unmasked server text frames; ping constraints; malformed
+  and truncated frames.
+- `CMakeLists.txt` includes the codec in the NRO build.
+- `.github/workflows/nfsu2-network-tests.yml` builds both protocol codec tests
+  with GCC warnings-as-errors and runs them on pushes / pull requests.
+
+The current execution environment could not reach GitHub raw content to run
+these tests locally. The workflow has been added, but its CI result must be
+checked before claiming that the new WebSocket codec passes. This is still
+only the frame layer: HTTP Upgrade handshake, TLS connection, WebSocket
+control loop, server hello/welcome, and game integration remain outstanding.
+
+libnx's SSL service is documented in the current libnx API. Its default
+verification policy includes both peer-CA and hostname verification; the
+client must set the hostname before the handshake and must not disable either
+check. See the libnx SSL API reference:
+https://switchbrew.github.io/libnx/ssl_8h_source.html
