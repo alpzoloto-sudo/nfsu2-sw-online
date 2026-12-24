@@ -173,11 +173,11 @@ server handshake, N2FR session, or in-game multiplayer.
 - `.github/workflows/nfsu2-network-tests.yml` builds both protocol codec tests
   with GCC warnings-as-errors and runs them on pushes / pull requests.
 
-The current execution environment could not reach GitHub raw content to run
-these tests locally. The workflow has been added, but its CI result must be
-checked before claiming that the new WebSocket codec passes. This is still
-only the frame layer: HTTP Upgrade handshake, TLS connection, WebSocket
-control loop, server hello/welcome, and game integration remain outstanding.
+GitHub Actions run #1 completed successfully on 2026-12-24: both the virtual
+LAN and WebSocket codec compile with GCC `-Wall -Wextra -Werror` and both test
+executables pass. This is still only the frame layer: HTTP Upgrade handshake,
+TLS connection, WebSocket control loop, server hello/welcome, and game
+integration remain outstanding.
 
 libnx's SSL service is documented in the current libnx API. Its default
 verification policy includes both peer-CA and hostname verification; the
