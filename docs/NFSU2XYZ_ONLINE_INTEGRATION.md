@@ -131,10 +131,14 @@ from the Switch's ordinary Internet interface.
 
 ## Current concrete blocker
 
-The Switch build script uses devkitPro/libnx, but this repository snapshot does
-not yet contain a TLS WebSocket client or the NFSU2.xyz page's connection
-identity/claim workflow. Before adding an unverified TLS dependency or
-hard-coding an endpoint, check the available devkitPro libraries and define
-how the native client obtains its display name and optional account claim.
-The page endpoint is same-origin `/lan`, so the stable service host should be
-taken from the official page/configuration rather than guessed.
+The remaining transport work is implementation, not a missing TLS library:
+libnx provides a client TLS service (`sslInitialize`, `sslCreateContext`,
+`sslContextCreateConnection`, `sslConnectionSetSocketDescriptor`,
+`sslConnectionSetHostName`, `sslConnectionDoHandshake`, and
+`sslConnectionRead`/`Write`) over the BSD socket already initialized by
+`src/switch_nx.c`. The port does not yet initialize SSL or implement RFC 6455
+WebSocket framing. The public page's same-origin endpoint is
+`wss://nfsu2.xyz/lan`. Keep peer-CA and hostname verification enabled; do not
+work around certificate errors by disabling verification. The native client
+can initially send a neutral player name and omit optional `id`/`claim`
+fields; account-claim integration can be added separately.
