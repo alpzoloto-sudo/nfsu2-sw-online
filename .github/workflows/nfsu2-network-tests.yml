@@ -1,0 +1,26 @@
+name: NFSU2 network codec tests
+
+on:
+  push:
+    branches: [feature/nfsu2xyz-online]
+  pull_request:
+    branches: [feature/nfsu2xyz-online]
+  workflow_dispatch:
+
+jobs:
+  codec-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test virtual LAN frame codec
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -Isrc \
+            src/nfsu2_lan_frame.c tests/test_nfsu2_lan_frame.c \
+            -o /tmp/test_nfsu2_lan_frame
+          /tmp/test_nfsu2_lan_frame
+      - name: Build and test WebSocket frame codec
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -Isrc \
+            src/nfsu2_ws_frame.c tests/test_nfsu2_ws_frame.c \
+            -o /tmp/test_nfsu2_ws_frame
+          /tmp/test_nfsu2_ws_frame
