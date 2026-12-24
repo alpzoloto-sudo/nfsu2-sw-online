@@ -24,3 +24,9 @@ jobs:
             src/nfsu2_ws_frame.c tests/test_nfsu2_ws_frame.c \
             -o /tmp/test_nfsu2_ws_frame
           /tmp/test_nfsu2_ws_frame
+      - name: Build and test WebSocket HTTP handshake
+        run: |
+          gcc -std=c11 -Wall -Wextra -Werror -Isrc \
+            src/nfsu2_ws_handshake.c tests/test_nfsu2_ws_handshake.c \
+            -o /tmp/test_nfsu2_ws_handshake
+          /tmp/test_nfsu2_ws_handshake
