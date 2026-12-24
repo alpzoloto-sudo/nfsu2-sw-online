@@ -79,3 +79,62 @@ could corrupt saves. No such addresses are hard-coded in this branch.
   position snapshots with an NFSU2.xyz PC/browser client.
 - Loss of Wi-Fi or server connectivity returns cleanly to offline menus.
 - Race matchmaking/results are a separate milestone after free-roam works.
+
+
+## Verified transport architecture (source inspection, 2026-12-24)
+
+A deeper inspection of `runtime/web/roam_web.c`, `web/src/net/index.ts`,
+`web/src/net/proto.ts`, `web/server-rs/crates/lan` and
+`web/server-rs/tests/roam_switch.rs` corrects the initial transport plan:
+
+- The browser does **not** send N2FR UDP directly to a public UDP host. It opens
+  a WebSocket at `/lan` on the same origin as the NFSU2.xyz page
+  (`wss://<site-host>/lan` on HTTPS).
+- The WebSocket switch assigns a virtual address in `10.77.x.x`. The free-roam
+  hub is a virtual host at `10.77.0.253:47210` (`NET_ROAM_HUB` /
+  `ROAM_HUB_VIP`), not a publicly routable Internet address.
+- The game sends ordinary N2FR UDP datagrams to that virtual hub. The browser
+  wraps them in the switch's binary UDP frame: kind byte 1, source VIP,
+  destination VIP, source and destination ports, then the UDP datagram.
+- The switch returns framed datagrams over the WebSocket. The page restores
+  the UDP datagram to the game's network endpoint.
+- The first WebSocket control message is JSON hello with the player name and
+  negotiated options (bundle/compact/delta etc.). The server returns a welcome
+  containing the assigned VIP and a resume token. The browser implementation
+  also handles reconnect/resume, pings, peer-list updates and packed frames.
+
+This means a native Switch client needs **two layers**:
+
+1. A WebSocket client for the NFSU2.xyz site's `/lan` endpoint, including TLS,
+   control messages, binary frames, keepalive, welcome/VIP and reconnect.
+2. A UDP virtual endpoint that presents normal send/receive semantics to the
+   N2FR session core, translating to/from the switch's 16-byte frame header.
+
+The existing MMIO NIC stub is unrelated to this WebSocket tunnel and should not
+be treated as the transport. A direct UDP send to `10.77.0.253` will not work
+from the Switch's ordinary Internet interface.
+
+## Implementation order revised
+
+1. Implement and unit-test the 16-byte virtual-LAN UDP frame encoder/decoder
+   (including network byte order and port fields) independently of the game.
+2. Implement the WebSocket `/lan` client and validate the hello -> welcome ->
+   binary UDP -> receive path against the public service. Do not implement
+   optional compact/delta bundles initially; use ordinary kind-1 frames first.
+3. Integrate the portable N2FR session core behind a platform adapter, using
+   the server's hub VIP and port only after the WebSocket welcome succeeds.
+4. Only then connect Xbox game state. The current port still lacks a verified
+   mapping from its Xbox executable's car state and online menu to the N2FR
+   state/session API.
+5. Keep the WebSocket and UDP worker isolated from the guest frame thread;
+   on disconnect, stop sending and leave the game in offline mode.
+
+## Current concrete blocker
+
+The Switch build script uses devkitPro/libnx, but this repository snapshot does
+not yet contain a TLS WebSocket client or the NFSU2.xyz page's connection
+identity/claim workflow. Before adding an unverified TLS dependency or
+hard-coding an endpoint, check the available devkitPro libraries and define
+how the native client obtains its display name and optional account claim.
+The page endpoint is same-origin `/lan`, so the stable service host should be
+taken from the official page/configuration rather than guessed.
