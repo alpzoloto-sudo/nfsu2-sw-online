@@ -47,6 +47,7 @@ set(GAME_SOURCES
     src/text_patch.c
     src/movie_crop.c
     src/nfsu2_lan_frame.c
+    src/nfsu2_ws_frame.c
     src/nic.c
 )
 
