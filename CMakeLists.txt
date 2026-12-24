@@ -46,7 +46,8 @@ set(GAME_SOURCES
     src/switch_saltynx.c
     src/text_patch.c
     src/movie_crop.c
-src/nic.c
+    src/nfsu2_lan_frame.c
+    src/nic.c
 )
 
 if(WIN32)
